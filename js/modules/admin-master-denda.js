@@ -50,10 +50,25 @@ export async function render(container, user) {
       <ul>
         <li>Dihitung dari jadwal kerja tiap karyawan (bukan jam dinding tetap), jadi tetap benar untuk shift pagi, sore, maupun malam.</li>
         <li>Karyawan tanpa jadwal memakai acuan default 08:00–17:00.</li>
+        <li><strong>Toleransi keterlambatan</strong> (kartu di bawah): sejumlah kali telat pertama dalam satu periode cut-off tidak didenda; telat berikutnya didenda sesuai tier.</li>
         <li>Tier <strong>"% dari denda level"</strong> mengalikan persentase dengan kolom "Denda Terlambat &amp; Pulang Cepat" di Master Level milik karyawan tersebut.</li>
         <li>Tier <strong>"Nominal tetap"</strong> selalu memotong sejumlah itu, berapa pun denda levelnya.</li>
       </ul>
     </aside>
+
+    <section class="pg-card" style="margin-bottom:20px;">
+      <div class="pg-card-head">
+        <h2>Toleransi Keterlambatan</h2>
+        <p class="pg-card-hint">Jumlah kali telat <strong>dalam satu periode cut-off</strong> yang masih dibebaskan dari denda. Telat berikutnya baru didenda sesuai tier di bawah. Telat yang lebih lama dari batas menit di sebelahnya <strong>tidak dapat toleransi</strong>: selalu didenda dan tidak memakai jatah.</p>
+      </div>
+      <form id="form-toleransi" style="display:flex; gap:12px; align-items:flex-end; flex-wrap:wrap; padding:18px 24px;">
+        <label>Bebas denda untuk telat sebanyak (kali) <input type="number" name="late_grace_count" min="0" max="31" step="1" value="0" style="max-width:140px;"></label>
+        <label>Tanpa toleransi bila telat lebih dari (menit), Sen–Jum <input type="number" name="late_grace_limit_weekday" min="0" max="1440" step="5" value="120" style="max-width:140px;"></label>
+        <label>Sabtu <input type="number" name="late_grace_limit_saturday" min="0" max="1440" step="5" value="60" style="max-width:140px;"></label>
+        <button type="submit" class="btn-primary">Simpan Toleransi</button>
+        <span id="toleransi-contoh" class="muted"></span>
+      </form>
+    </section>
 
     <div id="denda-groups"></div>
 
@@ -114,7 +129,47 @@ export async function render(container, user) {
     document.getElementById("form-denda").jenis.addEventListener("change", syncJamLabel);
   }
 
+  document.getElementById("form-toleransi").addEventListener("submit", onSaveToleransi);
+  document.getElementById("form-toleransi").late_grace_count.addEventListener("input", updateToleransiContoh);
+  await loadToleransi();
   await loadGroups(canEdit);
+}
+
+function updateToleransiContoh() {
+  const v = Math.max(0, parseInt(document.getElementById("form-toleransi").late_grace_count.value, 10) || 0);
+  document.getElementById("toleransi-contoh").textContent = v === 0
+    ? "Tanpa toleransi: setiap telat langsung didenda."
+    : `Telat ke-1 sampai ke-${v} tidak didenda; telat ke-${v + 1} dan seterusnya didenda (kecuali telat lewat batas menit: selalu didenda).`;
+}
+
+async function loadToleransi() {
+  const form = document.getElementById("form-toleransi");
+  const { data, error } = await supabase.from("payroll_settings").select("late_grace_count, late_grace_limit_weekday, late_grace_limit_saturday").eq("id", 1).single();
+  if (error) {
+    document.getElementById("toleransi-contoh").textContent = "Fitur ini butuh SQL 031_toleransi_denda_telat.sql dijalankan dulu.";
+    return;
+  }
+  form.late_grace_count.value = data?.late_grace_count || 0;
+  form.late_grace_limit_weekday.value = data?.late_grace_limit_weekday ?? 120;
+  form.late_grace_limit_saturday.value = data?.late_grace_limit_saturday ?? 60;
+  updateToleransiContoh();
+}
+
+async function onSaveToleransi(e) {
+  e.preventDefault();
+  const v = Math.min(31, Math.max(0, parseInt(e.target.late_grace_count.value, 10) || 0));
+  const { error } = await supabase
+    .from("payroll_settings")
+    .update({
+      late_grace_count: v,
+      late_grace_limit_weekday: Math.min(1440, Math.max(0, parseInt(e.target.late_grace_limit_weekday.value, 10) || 0)),
+      late_grace_limit_saturday: Math.min(1440, Math.max(0, parseInt(e.target.late_grace_limit_saturday.value, 10) || 0)),
+      updated_at: new Date().toISOString() })
+    .eq("id", 1);
+  if (error) { toast("Gagal menyimpan toleransi: " + error.message, "error"); return; }
+  e.target.late_grace_count.value = v;
+  updateToleransiContoh();
+  toast("Toleransi keterlambatan tersimpan", "success");
 }
 
 async function loadGroups(canEdit) {

@@ -91,7 +91,7 @@ function hitungDendaTelat(checkInAt, dayOfWeek, dendaDasar, tz, shift) {
   }
   if (!picked) return null;
   const amount = picked.tipe === "flat" ? picked.nominal : dendaDasar * picked.persen / 100;
-  return { amount, label: picked.label };
+  return { amount, label: picked.label, lateMinutes, dayType };
 }
 
 // Pulang cepat: tier diurutkan naik. Yang dipakai adalah tier PALING
@@ -125,6 +125,8 @@ let claimByUser = {}; // { [userId]: [{ amount, category, expense_date }] } — 
 let loanByUser = {}; // { [userId]: [{ loan_id, seq, amount, status }] } — cicilan kasbon periode terpilih (SQL 010)
 let allowancesByUser = {}; // { [userId]: [{ nama, nominal }] } — dari Master Tunjangan (aktif saja)
 let penaltyRules = { telat: { weekday: [], saturday: [] }, pulang_cepat: { weekday: [], saturday: [] } };
+let lateGraceLimit = { weekday: 120, saturday: 60 }; // telat > batas ini (menit) tidak dapat toleransi (SQL 031)
+let lateGraceCount = 0; // toleransi jumlah telat per periode dari payroll_settings.late_grace_count (SQL 031)
 let overrideByKey = {}; // { "${user_id}_${tanggal}": schedule_id } — tukar shift disetujui (SQL 013)
 let scheduleDaysByKey = {}; // { "${schedule_id}_${day_of_week}": work_schedule_days row } — lihat resolveShiftWindow()
 let tzByLokasi = {}; // { [nama_lokasi]: timezone } — dari Master Lokasi Kantor, dipakai supaya potongan telat/pulang-cepat dihitung sesuai jam SETEMPAT tiap cabang, bukan satu zona global.
@@ -388,6 +390,16 @@ async function loadData(p) {
   ]);
 
   if (errEmp) { toast("Gagal memuat data karyawan: " + errEmp.message, "error"); }
+
+  // Toleransi jumlah telat per periode (SQL 031). Kalau kolom belum ada, dianggap 0.
+  {
+    const { data: ps, error: errPs } = await supabase.from("payroll_settings").select("late_grace_count, late_grace_limit_weekday, late_grace_limit_saturday").eq("id", 1).single();
+    lateGraceCount = errPs || !ps ? 0 : (Number(ps.late_grace_count) || 0);
+    lateGraceLimit = {
+      weekday: errPs || !ps || ps.late_grace_limit_weekday == null ? 120 : Number(ps.late_grace_limit_weekday),
+      saturday: errPs || !ps || ps.late_grace_limit_saturday == null ? 60 : Number(ps.late_grace_limit_saturday),
+    };
+  }
 
   employees = emp || []; // termasuk yg status/grade-nya belum diatur (biar admin tahu perlu dilengkapi)
   // Karyawan NONAKTIF (resign) tetap masuk slip periode yang masih mencakup masa
@@ -673,11 +685,24 @@ function computeSlip(emp) {
   let dendaPulangCepat = 0;
   const dendaDasar = level?.denda_terlambat || 0;
   const tz = tzByLokasi[emp.lokasi_kerja]; // zona waktu cabang tempat karyawan ini ditempatkan
-  for (const a of attRows) {
+  // Toleransi jumlah telat: telat ke-1..N dalam periode ini gratis, mulai ke-(N+1) didenda.
+  // Urutan berdasarkan tanggal; yang dihitung "telat" = hari yang kena salah satu tier.
+  let jumlahTelat = 0;
+  const attSorted = [...attRows].sort((x, y) => String(x.date).localeCompare(String(y.date)));
+  for (const a of attSorted) {
     const dow = dayOfWeekFromDateStr(a.date);
     const shift = resolveShiftWindow(emp, dow, a.date);
     const telat = hitungDendaTelat(a.check_in, dow, dendaDasar, tz, shift);
-    if (telat) dendaKeterlambatan += telat.amount;
+    if (telat) {
+      // Telat melewati batas (default >2 jam Sen-Jum / >1 jam Sabtu): tanpa toleransi,
+      // selalu didenda, dan tidak memakai jatah toleransi.
+      if (telat.lateMinutes > lateGraceLimit[telat.dayType]) {
+        dendaKeterlambatan += telat.amount;
+      } else {
+        jumlahTelat++;
+        if (jumlahTelat > lateGraceCount) dendaKeterlambatan += telat.amount;
+      }
+    }
     const cepat = hitungDendaPulangCepat(a.check_out, dow, dendaDasar, tz, shift);
     if (cepat) dendaPulangCepat += cepat.amount;
   }
