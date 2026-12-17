@@ -7,7 +7,7 @@ import {
 } from "../approvalUI.js";
 import { fetchAttempts, historyBlockHTML, historyButton, openApproverHistory } from "../requestHistory.js";
 import { fetchSpecialLeaveRules, leaveTypeLabel } from "../leaveRules.js";
-
+import { openExportDialog } from "../approvalExport.js";
 // Approval Izin BERTINGKAT — daftar hanya berisi pengajuan yang melibatkan
 // user ini sebagai approver (Super Admin: semua). Tombol Setujui/Tolak baru
 // muncul saat GILIRAN user ini (tahap sebelumnya sudah selesai).
@@ -28,6 +28,7 @@ export async function render(container, user) {
     searchPlaceholder: "Cari nama, jenis, atau alasan…",
   });
   ui = initToolbar(container, { onStatus: () => load(user), onView: () => paint(user) });
+  container.querySelector("#ap-export").addEventListener("click", () => openExportDialog("izin", user));
   state.rules = await fetchSpecialLeaveRules();
   await load(user);
 }

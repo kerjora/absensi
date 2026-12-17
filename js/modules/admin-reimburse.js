@@ -2,7 +2,7 @@ import { supabase } from "../supabaseClient.js";
 import { toast, fmtDate, fmtDateTime, fmtRupiah, confirmDialog } from "../core.js";
 import { esc } from "../approvalHelper.js";
 import { CATEGORY_LABEL, CLAIM_STATUS, periodText, bindReceiptLinks } from "./employee-reimburse.js";
-
+import { openExportDialog } from "../approvalExport.js";
 // =======================================================================
 // APPROVAL & KELOLA REIMBURSEMENT (atasan & admin).
 // Setujui/Tolak hanya untuk approver di tahap yang sedang berjalan (atau
@@ -22,17 +22,21 @@ export async function render(container, user) {
         <h1>Approval Reimbursement</h1>
         <p class="muted">Klaim biaya karyawan beserta foto notanya.</p>
       </div>
-      <select id="claim-filter" aria-label="Filter status">
-        <option value="pending">Menunggu</option>
-        <option value="approved">Disetujui (belum dibayar)</option>
-        <option value="paid">Sudah dibayar</option>
-        <option value="all">Semua</option>
-        <option value="rejected">Ditolak</option>
-      </select>
+      <div class="filter-row pg-head-actions">
+        <select id="claim-filter" aria-label="Filter status">
+          <option value="pending">Menunggu</option>
+          <option value="approved">Disetujui (belum dibayar)</option>
+          <option value="paid">Sudah dibayar</option>
+          <option value="all">Semua</option>
+          <option value="rejected">Ditolak</option>
+        </select>
+        <button type="button" id="ap-export" class="btn-secondary">Export Excel</button>
+      </div>
     </div>
     <div id="claim-admin-list"><p class="muted">Memuat…</p></div>
   `;
   document.getElementById("claim-filter").addEventListener("change", e => { filter = e.target.value; load(); });
+  container.querySelector("#ap-export").addEventListener("click", () => openExportDialog("reimburse", user));
   filter = "pending";
   await load();
 }

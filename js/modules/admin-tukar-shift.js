@@ -2,7 +2,7 @@ import { supabase } from "../supabaseClient.js";
 import { toast, fmtDate, fmtDateTime, confirmDialog, todayISO } from "../core.js";
 import { esc } from "../approvalHelper.js";
 import { SWAP_STATUS } from "./employee-tukar-shift.js";
-
+import { openExportDialog } from "../approvalExport.js";
 // =======================================================================
 // APPROVAL TUKAR SHIFT (atasan & admin).
 // Setujui/Tolak hanya untuk approver di tahap yang sedang berjalan (atau
@@ -22,17 +22,21 @@ export async function render(container, user) {
         <h1>Approval Tukar Shift</h1>
         <p class="muted">Pengajuan tukar jadwal yang sudah disetujui rekannya.</p>
       </div>
-      <select id="swap-filter" aria-label="Filter status">
-        <option value="pending">Menunggu atasan</option>
-        <option value="upcoming">Disetujui (belum berlaku)</option>
-        <option value="approved">Disetujui (semua)</option>
-        <option value="rejected">Ditolak atasan</option>
-        <option value="all">Semua</option>
-      </select>
+      <div class="filter-row pg-head-actions">
+        <select id="swap-filter" aria-label="Filter status">
+          <option value="pending">Menunggu atasan</option>
+          <option value="upcoming">Disetujui (belum berlaku)</option>
+          <option value="approved">Disetujui (semua)</option>
+          <option value="rejected">Ditolak atasan</option>
+          <option value="all">Semua</option>
+        </select>
+        <button type="button" id="ap-export" class="btn-secondary">Export Excel</button>
+      </div>
     </div>
     <div id="swap-admin-list"><p class="muted">Memuat…</p></div>
   `;
   document.getElementById("swap-filter").addEventListener("change", e => { filter = e.target.value; load(); });
+  container.querySelector("#ap-export").addEventListener("click", () => openExportDialog("tukarShift", user));
   await load();
 }
 

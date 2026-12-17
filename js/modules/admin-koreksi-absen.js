@@ -5,7 +5,7 @@ import {
   employeeCell, statusPill, cell, actionsCell, reviewNote, tableHTML, bindActions,
 } from "../approvalUI.js";
 import { fetchAttempts, historyBlockHTML, historyButton, openApproverHistory } from "../requestHistory.js";
-
+import { openExportDialog } from "../approvalExport.js";
 // Approval Koreksi Absen BERTINGKAT — sama persis alurnya dengan Approval
 // Izin/Lembur (daftar hanya berisi pengajuan yang melibatkan user ini
 // sebagai approver; Super Admin: semua). Begitu disetujui sampai tahap
@@ -23,6 +23,7 @@ export async function render(container, user) {
     searchPlaceholder: "Cari nama, jenis, atau alasan…",
   });
   ui = initToolbar(container, { onStatus: () => load(user), onView: () => paint(user) });
+  container.querySelector("#ap-export").addEventListener("click", () => openExportDialog("koreksi", user));
   await load(user);
 }
 

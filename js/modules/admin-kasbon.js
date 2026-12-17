@@ -2,7 +2,7 @@ import { supabase } from "../supabaseClient.js";
 import { toast, fmtDateTime, fmtRupiah, confirmDialog } from "../core.js";
 import { esc } from "../approvalHelper.js";
 import { LOAN_STATUS, periodText } from "./employee-kasbon.js";
-
+import { openExportDialog } from "../approvalExport.js";
 // =======================================================================
 // APPROVAL & KELOLA KASBON (atasan & admin).
 // Yang boleh menekan Setujui/Tolak hanya approver di tahap yang sedang
@@ -22,17 +22,21 @@ export async function render(container, user) {
         <h1>Approval Kasbon</h1>
         <p class="muted">Pengajuan pinjaman karyawan dan status cicilannya.</p>
       </div>
-      <select id="loan-filter" aria-label="Filter status">
-        <option value="pending">Menunggu</option>
-        <option value="approved">Berjalan</option>
-        <option value="all">Semua</option>
-        <option value="lunas">Lunas</option>
-        <option value="rejected">Ditolak</option>
-      </select>
+      <div class="filter-row pg-head-actions">
+        <select id="loan-filter" aria-label="Filter status">
+          <option value="pending">Menunggu</option>
+          <option value="approved">Berjalan</option>
+          <option value="all">Semua</option>
+          <option value="lunas">Lunas</option>
+          <option value="rejected">Ditolak</option>
+        </select>
+        <button type="button" id="ap-export" class="btn-secondary">Export Excel</button>
+      </div>
     </div>
     <div id="loan-admin-list"><p class="muted">Memuat…</p></div>
   `;
   document.getElementById("loan-filter").addEventListener("change", e => { filter = e.target.value; load(); });
+  container.querySelector("#ap-export").addEventListener("click", () => openExportDialog("kasbon", user));
   filter = "pending";
   await load();
 }

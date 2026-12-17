@@ -5,7 +5,7 @@ import {
   employeeCell, statusPill, cell, actionsCell, reviewNote, tableHTML, bindActions,
 } from "../approvalUI.js";
 import { fetchAttempts, historyBlockHTML, historyButton, openApproverHistory } from "../requestHistory.js";
-
+import { openExportDialog } from "../approvalExport.js";
 // Approval Lembur BERTINGKAT — sama polanya dengan Approval Izin: hanya
 // pengajuan yang melibatkan user ini sebagai approver (Super Admin: semua),
 // tombol baru muncul saat gilirannya. Pencarian & urut abjad di browser.
@@ -23,6 +23,7 @@ export async function render(container, user) {
     searchPlaceholder: "Cari nama, tanggal, keterangan…",
   });
   ui = initToolbar(container, { onStatus: () => load(user), onView: () => paint(user) });
+  container.querySelector("#ap-export").addEventListener("click", () => openExportDialog("lembur", user));
   await load(user);
 }
 

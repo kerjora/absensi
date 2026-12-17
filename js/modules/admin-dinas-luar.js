@@ -2,7 +2,7 @@ import { supabase } from "../supabaseClient.js";
 import { toast, fmtDate, fmtDateTime, confirmDialog } from "../core.js";
 import { esc } from "../approvalHelper.js";
 import { KIND_LABEL } from "./employee-dinas-luar.js";
-
+import { openExportDialog } from "../approvalExport.js";
 // =======================================================================
 // APPROVAL DINAS LUAR / WFH / KUNJUNGAN (atasan & admin).
 // Yang boleh menekan Setujui/Tolak hanya approver di tahap yang sedang
@@ -28,16 +28,20 @@ export async function render(container, user) {
         <h1>Approval Dinas Luar</h1>
         <p class="muted">Pengajuan dinas luar, WFH, dan kunjungan karyawan.</p>
       </div>
-      <select id="fw-filter" aria-label="Filter status">
-        <option value="pending">Menunggu</option>
-        <option value="all">Semua</option>
-        <option value="approved">Disetujui</option>
-        <option value="rejected">Ditolak</option>
-      </select>
+      <div class="filter-row pg-head-actions">
+        <select id="fw-filter" aria-label="Filter status">
+          <option value="pending">Menunggu</option>
+          <option value="all">Semua</option>
+          <option value="approved">Disetujui</option>
+          <option value="rejected">Ditolak</option>
+        </select>
+        <button type="button" id="ap-export" class="btn-secondary">Export Excel</button>
+      </div>
     </div>
     <div id="fw-admin-list"><p class="muted">Memuat…</p></div>
   `;
   document.getElementById("fw-filter").addEventListener("change", e => { filter = e.target.value; load(); });
+  container.querySelector("#ap-export").addEventListener("click", () => openExportDialog("dinasLuar", user));
   filter = "pending";
   await load();
 }

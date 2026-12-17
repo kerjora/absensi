@@ -1,5 +1,8 @@
 # Changelog
 
+## Belum dirilis
+- **Export Excel di semua menu Approval** (Izin, Lembur, Koreksi Absen, Dinas Luar, Kasbon, Reimbursement, Tukar Shift, Perubahan Data) dengan pilihan rentang tanggal dan status (`js/approvalExport.js`). Tanpa perubahan database. Tes: `tests/approvalExport.test.js`.
+
 ## 1.1.2 — 2026-10-19
 - **Popup form tanpa geser kanan**: kolom dua/tiga-kolom di form memakai `minmax(0, 1fr)` sehingga input tanggal/angka tidak lagi melebar keluar popup (mis. Set Upah Awal). Berlaku untuk semua popup. CSS `?v=20261019b`.
 - **Data Karyawan tanpa geser kanan**: tabel kini memadatkan kolom (teks boleh turun baris, padding lebih rapat, kolom Karyawan tidak lagi dikunci 230px) sehingga muat di layar laptop. Versi CSS dinaikkan ke `?v=20261019a`.

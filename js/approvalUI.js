@@ -45,6 +45,7 @@ export function pageHTML({ title, subtitle, searchPlaceholder }) {
         ${STATUS_TABS.map(([v, l], i) => `<button type="button" role="tab" class="ap-tab${i === 0 ? " active" : ""}" data-status="${v}" aria-selected="${i === 0}">${l}</button>`).join("")}
       </div>
       <div class="ap-tools">
+        <button type="button" id="ap-export" class="btn-secondary">Export Excel</button>
         <div class="ap-search">
           ${ICON_SEARCH}
           <input type="search" id="ap-search" placeholder="${esc(searchPlaceholder)}" autocomplete="off" aria-label="Cari pengajuan">

@@ -6,7 +6,7 @@ import {
   pageHTML, initToolbar, filterAndSort, setMeta, emptyHTML, errorHTML,
   employeeCell, statusPill, cell, actionsCell, reviewNote, tableHTML, bindActions,
 } from "../approvalUI.js";
-
+import { openExportDialog } from "../approvalExport.js";
 // Approval Perubahan Data — pengajuan koreksi dari menu "Profil Saya".
 // Menyetujui langsung menimpa data lama di Data Karyawan. Pencarian & urut
 // abjad dikerjakan di browser atas data yang sudah dimuat.
@@ -21,6 +21,7 @@ export async function render(container, user) {
     searchPlaceholder: "Cari nama, kode, data…",
   });
   ui = initToolbar(container, { onStatus: () => load(user), onView: () => paint(user) });
+  container.querySelector("#ap-export").addEventListener("click", () => openExportDialog("profil", user));
   await load(user);
 }
 
